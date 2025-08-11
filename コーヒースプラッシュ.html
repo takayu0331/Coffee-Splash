@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<!-- saved from url=(0079)https://1b47a065-c431-4e3f-b5b6-dc83d471321b-00-1qtzjn2tmdad1.sisko.replit.dev/ -->
+<html lang="ja"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> 
+    <title>コーヒースプラッシュ</title>
+    <style>
+        body {
+          margin: 0;
+          padding: 0;
+          height: 100vh;
+          width: 100vw;
+          overflow: hidden;
+          background: #000;
+          font-family: sans-serif;
+          color: #fff;
+          user-select: none;
+          touch-action: none;
+          overflow: hidden;
+        }
+        .screen {
+          display: none;
+          width: 100%;
+          height: 100vh;
+          position: absolute;
+          top: 0;
+          left: 0;
+          justify-content: center;
+          align-items: center;
+          flex-direction: column;
+          box-sizing: border-box;
+        }
+        .active {
+          display: flex;
+        }
+        button {
+          margin: 10px;
+          padding: 15px 30px;
+          font-size: 20px;
+          border: none;
+          border-radius: 8px;
+          background: #1e90ff;
+          color: #fff;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        button:hover {
+          background: #1c80e0;
+        }
+        button:disabled {
+          background: #666;
+          cursor: not-allowed;
+        }
+        /* 共通スタイル */
+        #gameCanvas {
+          background: linear-gradient(#87cefa, #e0f7ff);
+          display: block;
+        }
+
+        /* スマホ用（画面幅が600px以下） */
+        @media screen and (max-width: 600px) {
+          #gameCanvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+          }
+        }
+
+        /* PC用（画面幅が601px以上） */
+        @media screen and (min-width: 601px) {
+          #gameCanvas {
+            width: 400px;
+            height: 600px;
+            margin: 0 auto;
+            position: relative;
+          }
+        }
+        #pauseMenu {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.8);
+          z-index: 99;
+          display: none;
+          justify-content: center;
+          align-items: center;
+          flex-direction: column;
+        }
+        #pauseMenu.active {
+          display: flex;
+        }
+        #gameOverMenu {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.9);
+          z-index: 100;
+          display: none;
+          justify-content: center;
+          align-items: center;
+          flex-direction: column;
+        }
+        #gameOverMenu.active {
+          display: flex;
+        }
+        .settings-option {
+          margin: 20px 0;
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+        .toggle-switch {
+          position: relative;
+          display: inline-block;
+          width: 60px;
+          height: 34px;
+        }
+        .toggle-switch input {
+          opacity: 0;
+          width: 0;
+          height: 0;
+        }
+        .slider {
+          position: absolute;
+          cursor: pointer;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background-color: #ccc;
+          transition: .4s;
+          border-radius: 34px;
+        }
+        .slider:before {
+          position: absolute;
+          content: "";
+          height: 26px;
+          width: 26px;
+          left: 4px;
+          bottom: 4px;
+          background-color: white;
+          transition: .4s;
+          border-radius: 50%;
+        }
+        input:checked + .slider {
+          background-color: #2196F3;
+        }
+        .achievement-item {
+          background: #333;
+          margin: 10px 0;
+          padding: 15px;
+          border-radius: 10px;
+          border-left: 5px solid #666;
+          transition: all 0.3s;
+        }
+        .achievement-unlocked {
+          background: #1a4d1a;
+          border-left-color: #4CAF50;
+          box-shadow: 0 0 10px rgba(76, 175, 80, 0.3);
+        }
+        .achievement-title {
+          font-size: 18px;
+          font-weight: bold;
+          margin-bottom: 5px;
+        }
+        .achievement-description {
+          font-size: 14px;
+          color: #ccc;
+        }
+        .achievement-reward {
+          font-size: 12px;
+          color: #FFD700;
+          margin-top: 5px;
+        }
+        .achievement-progress {
+          font-size: 12px;
+          color: #888;
+          margin-top: 5px;
+        }
+        .tab-button {
+          padding: 10px 20px;
+          font-size: 16px;
+          border: 2px solid #1e90ff;
+          background: transparent;
+          color: #1e90ff;
+          cursor: pointer;
+          transition: all 0.3s;
+        }
+        .tab-button.active {
+          background: #1e90ff;
+          color: white;
+        }
+        .tab-button:hover {
+          background: #1c80e0;
+          color: white;
+        }
+        .achievement-locked .achievement-title {
+          color: #888;
+        }
+        .achievement-locked .achievement-description {
+          color: #666;
+        }
+    </style>
+</head>
+<body>
+    <!-- メインメニュー画面 -->
+    <div id="menuScreen" class="screen active">
+        <h1>コーヒースプラッシュ</h1>
+        <div id="highScoreDisplay">最高スコア: 0</div>
+        <div id="pointDisplay">ポイント: 0</div>
+        <button id="startButton" onclick="startGame()">スタート</button>
+        <button onclick="showScreen(&#39;party&#39;)">編成</button>
+        <button onclick="showScreen(&#39;gacha&#39;)">ガチャ</button>
+        <button onclick="showScreen(&#39;achievements&#39;)">実績</button>
+        <button onclick="showScreen(&#39;settings&#39;)">設定</button>
+    </div>
+
+    <!-- 編成画面 -->
+    <div id="partyScreen" class="screen">
+        <h2>編成</h2>
+        <div id="characterList" style="display: flex; flex-wrap: wrap; justify-content: center; max-width: 80%; max-height: 60vh; overflow-y: auto;"></div>
+        <button onclick="showScreen(&#39;menu&#39;)">戻る</button>
+    </div>
+
+    <!-- 実績画面 -->
+    <div id="achievementsScreen" class="screen">
+        <h2>実績</h2>
+        <div style="display: flex; justify-content: center; margin: 20px 0; gap: 10px;">
+            <button id="mainStoryBtn" class="tab-button active" onclick="switchAchievementTab(&#39;main&#39;)">本編</button>
+            <button id="chibaStoryBtn" class="tab-button" onclick="switchAchievementTab(&#39;chiba&#39;)">千葉編</button>
+            <button id="secretStoryBtn" class="tab-button" onclick="switchAchievementTab(&#39;secret&#39;)">裏話編</button>
+        </div>
+        <div id="achievementsList" style="max-width: 80%; max-height: 60vh; overflow-y: auto;"></div>
+        <button onclick="showScreen(&#39;menu&#39;)">戻る</button>
+    </div>
+
+    <!-- ガチャ画面 -->
+    <div id="gachaScreen" class="screen">
+        <h2>ガチャ</h2>
+        <p>100ポイントでガチャを引けます</p>
+        <button onclick="drawGacha()">ガチャを引く</button>
+        <p id="gachaResult" style="margin-top: 20px; font-size: 24px; color: yellow;"></p>
+        <button onclick="showScreen(&#39;menu&#39;)">戻る</button>
+    </div>
+
+    <!-- チュートリアル画面 -->
+    <div id="tutorialScreen" class="screen">
+        <h2>チュートリアル</h2>
+        <div style="max-width: 80%; max-height: 70vh; overflow-y: auto; text-align: left; line-height: 1.6;">
+            <h3>🎮 操作方法</h3>
+            <p>・<strong>矢印キー</strong>: キャラクター移動</p>
+            <p>・<strong>Pキー</strong>: 一時停止</p>
+            <p>・<strong>タッチ操作</strong>: 画面をタッチしてキャラクター移動</p>
+            
+            <h3>📊 ゲームシステム</h3>
+            <p>・降ってくるものを避けてスコアを稼ごう！</p>
+            <p>・レベルが上がると敵が速くなります</p>
+            <p>・キャラクターのレベルが上がるとライフが増えます</p>
+            <p>・レベル3以上のキャラは上下移動が可能です</p>
+            
+            <h3>🎰 ガチャシステム</h3>
+            <p>・100ポイントでガチャが引けます</p>
+            <p>・同じキャラを10回引くとレベルアップ！</p>
+            
+            <h3>🏆 実績システム</h3>
+            <p>・様々な条件をクリアして実績を解放しよう</p>
+            <p>・実績を達成するとポイントがもらえます</p>
+            
+            <h3>⚙️ 設定</h3>
+            <p>・降ってくるもののテクスチャを変更可能</p>
+            <p>・BGM音量の調整が可能</p>
+            <p>・再開時のカウントダウンのON/OFF</p>
+        </div>
+        <button onclick="showScreen(&#39;settings&#39;)">戻る</button>
+    </div>
+    <div id="settingsScreen" class="screen">
+        <h2>設定</h2>
+        
+        <div class="settings-option">
+            <label for="resumeCountdownToggle">再開時のカウントダウン:</label>
+            <label class="toggle-switch">
+                <input type="checkbox" id="resumeCountdownToggle" checked="">
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="settings-option">
+            <label for="enemyTypeSelect">降ってくるもの:</label>
+            <select id="enemyTypeSelect" style="font-size: 16px; padding: 8px; border-radius: 5px;">
+                <option value="coffee">コーヒー</option>
+                <option value="sweat">汗&amp;唾</option>
+                <option value="juice">米</option>
+            </select>
+        </div>
+        
+        <div class="settings-option">
+            <label for="bgmVolumeSlider">BGM音量:</label>
+            <input type="range" id="bgmVolumeSlider" min="0" max="100" value="50" style="width: 200px;">
+            <span id="volumeDisplay">undefined%</span>
+        </div>
+        
+        <button onclick="showTutorial()">チュートリアル</button>
+        
+        <button onclick="resetData()">データリセット</button>
+        
+        <button onclick="showScreen(&#39;menu&#39;)">戻る</button>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="gameScreen" class="screen">
+        <canvas id="gameCanvas" width="402" height="604" style="width: 402.667px; height: 604px; position: absolute; left: 438.667px; top: 0px;"></canvas>
+        
+        <!-- 左上の一時停止ボタン -->
+        <button id="pauseButton" style="position: absolute; top: 10px; left: 10px; z-index: 100; font-size: 16px; padding: 10px 15px;" onclick="togglePause()">一時停止</button>
+        
+        <!-- 一時停止メニュー -->
+        <div id="pauseMenu" class="screen">
+            <h2>ポーズ</h2>
+            <button onclick="resumeGame()">再開</button>
+            <button onclick="endGameAndGoHome()">ホームへ</button>
+        </div>
+
+        <!-- ゲームオーバーメニュー -->
+        <div id="gameOverMenu" class="screen">
+            <h2>ゲームオーバー</h2>
+            <div id="gameOverScore" style="font-size: 24px; margin: 20px;"></div>
+            <div id="newRecordMessage" style="color: yellow; font-size: 20px; margin: 10px;"></div>
+            <button onclick="restartGame()">もう一度</button>
+            <button onclick="goToMenu()">ホームへ</button>
+        </div>
+    </div>
+
+    <!-- BGMと効果音 -->
+    <audio id="bgm" loop="">
+        <source src="https://files.catbox.moe/1n3l5l.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="scoreSound">
+        <source src="https://files.catbox.moe/v6t53g.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="levelUpSound">
+        <source src="https://files.catbox.moe/hzq3px.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="gameOverSound">
+        <source src="https://files.catbox.moe/1f1e5a.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+// ===== グローバル変数とDOM要素の取得 =====
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // ⬇️ ここに追加！
+        function resizeCanvas() {
+          const aspectRatio = 400 / 600;
+
+          let width = window.innerWidth;
+          let height = window.innerHeight;
+
+          if (width / height > aspectRatio) {
+            height = window.innerHeight;
+            width = height * aspectRatio;
+          } else {
+            width = window.innerWidth;
+            height = width / aspectRatio;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+
+          canvas.style.width = width + "px";
+          canvas.style.height = height + "px";
+
+          canvas.style.position = "absolute";
+          canvas.style.left = ((window.innerWidth - width) / 2) + "px";
+          canvas.style.top = ((window.innerHeight - height) / 2) + "px";
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas(); // 初回実行
+
+const bgm = document.getElementById('bgm');
+const scoreSound = document.getElementById('scoreSound');
+const levelUpSound = document.getElementById('levelUpSound');
+const gameOverSound = document.getElementById('gameOverSound');
+
+// プレイヤーオブジェクトの定義
+let player = {
+    x: 0,
+    y: 0,
+    w: 32,
+    h: 40,
+    speed: 5,
+    life: 1,
+    characterData: null
+};
+
+// ゲームの状態変数
+let score = 0;
+let level = 1;
+let spawnRate = 0.05;
+let enemySpeed = 3;
+let gameOver = false;
+let gameStarted = false;
+let isPaused = false;
+let isCountingDown = false;
+let countdownValue = 3;
+let countdownInterval;
+let bgScroll = 0;
+let touchX = null;
+
+const keys = {};
+
+// ===== 実績システム ===== 
+// 実績の定義 - ここに新しい実績を追加できます
+const ACHIEVEMENTS = {
+    main: [
+        // 本編の実績
+        {
+            id: "score100",
+            title: "はじめの一歩",
+            description: "スコアが100以上になる",
+            reward: 50,
+            conditionText: "スコア100達成", // 表示用
+            conditionCheck: () => playerScore >= 100, // 判定用
+            category: "score"
+        },
+        {
+            id: "score500", 
+            title: "上達の証",
+            description: "スコアが500以上になる",
+            reward: 100,
+            conditionText: "スコア500達成", // 表示用
+            conditionCheck: () => playerScore >= 500, // 判定用
+            category: "score"
+        },
+        {
+            id: "score1000",
+            title: "千の壁",
+            description: "スコアが1000以上になる", 
+            reward: 200,
+            conditionText: "スコア1000達成", // 表示用
+            conditionCheck: () => playerScore >= 1000, // 判定用
+            category: "score"
+        },
+        {
+            id: "level5",
+            title: "駆け出し",
+            description: "レベルが5以上になる",
+            reward: 75,
+            conditionText: "レベル5達成", // 表示用
+            conditionCheck: () => playerScore >= 5, // 判定用
+            category: "level"
+        },
+        {
+            id: "games10",
+            title: "継続は力なり",
+            description: "10回以上コーヒースプラッシュをプレイする",
+            reward: 80,
+            conditionText: "10回プレイ", // 表示用
+            conditionCheck: () => playerScore >= 10, // 判定用
+            category: "play"
+        },
+    ],
+    chiba: [
+        // 千葉編の実績（解放前は???表示）
+        {
+            id: "chiba_score5000",
+            title: "???", 
+            realTitle: "お疲れさまでした～",
+            description: "???",
+            realDescription: "一日に何度も言い、何度も聞かされ、脳から離れない...",
+            reward: 500,
+            conditionText: "スコア5000達成", // 表示用
+            conditionCheck: () => playerScore >= 5000, // 判定用
+            category: "score"
+        },
+        
+        {
+            id: "chiba_score10000",
+            title: "???",
+            realTitle: "視聴覚室さ来い！",
+            description: "???",
+            realDescription:"誰も一度は聞いたことがある言葉",
+            reward: 1000,
+            conditionText: "スコア10000達成", // 表示用
+            conditionCheck: () => playerScore >= 10000, // 判定用
+            category: "score"
+        },
+        
+        {
+            id: "chiba_level10",
+            title: "???",
+            realTitle: "カルデラ",
+            description: "???",
+            realDescription:"カルデラかよ～。知っとるわ！と思ったそこのあなた。このゲームをプレイしてくれて、ありがとさん！ここだけの特別情報！今、コーヒースプラッシュ2を開発中！2だと、オンライン対戦可能、キャラクター追加、新ステージなどなど...。楽しみにしててくれ！あと、もしこの画面を見たら、スクショでもして、友達に送りつけてやれ！へば！",
+            reward: 10000,
+            conditionText: "レベル10達成", // 表示用
+            conditionCheck: () => playerScore >= 10, // 判定用
+            category: "level"
+        }
+    ],
+    secret: [
+        // 裏話編の実績（解放前は???表示）
+        {
+            id: "secret_score5000",
+            title: "???",
+            realTitle: "真の実力者", 
+            description: "???",
+            realDescription: "隠された真の力を解放した証",
+            reward: 1000,
+            condition: (stats) => stats.highScore >= 5000,
+            category: "score"
+        },
+        {
+            id: "secret_perfect",
+            title: "???",
+            realTitle: "完璧主義者",
+            description: "???", 
+            realDescription: "すべてを極めし者への称号",
+            reward: 2000,
+            condition: (stats) => stats.highScore >= 3000 && Object.keys(stats.characters).length >= 4 && stats.gachaPulled >= 100,
+            category: "special"
+        }
+    ]
+};
+
+let currentAchievementTab = 'main';
+
+// 実績チェック関数
+function checkAchievements() {
+    const stats = {
+        highScore: saveData.highScore,
+        maxLevel: saveData.maxLevel || 1,
+        gamesPlayed: saveData.gamesPlayed || 0,
+        characters: saveData.characters,
+        gachaPulled: saveData.gachaPulled || 0
+    };
+    
+    let newAchievements = [];
+    
+    // すべてのカテゴリーの実績をチェック
+    Object.values(ACHIEVEMENTS).flat().forEach(achievement => {
+        if (!saveData.unlockedAchievements.includes(achievement.id)) {
+            if (achievement.condition(stats)) {
+                saveData.unlockedAchievements.push(achievement.id);
+                saveData.points += achievement.reward;
+                newAchievements.push(achievement);
+            }
+        }
+    });
+    
+    if (newAchievements.length > 0) {
+        levelUpSound.play();
+        console.log("実績解放:", newAchievements.map(a => a.realTitle || a.title));
+    }
+    
+    saveDataToStorage();
+    return newAchievements;
+}
+
+// 実績タブ切り替え
+function switchAchievementTab(tab) {
+    currentAchievementTab = tab;
+    document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(tab + 'StoryBtn').classList.add('active');
+    renderAchievements();
+}
+
+// 実績画面の表示
+        function renderAchievements() {
+          const list = document.getElementById('achievementsList');
+          list.innerHTML = "";
+
+          const achievements = ACHIEVEMENTS[currentAchievementTab] || [];
+
+          achievements.forEach(achievement => {
+            const div = document.createElement('div');
+            div.className = 'achievement-item';
+
+            const isUnlocked = saveData.unlockedAchievements.includes(achievement.id);
+            div.classList.add(isUnlocked ? 'achievement-unlocked' : 'achievement-locked');
+
+              // 実績タイトル
+              const title = document.createElement('div');
+              title.className = 'achievement-title';
+              title.textContent = achievement.title;
+              div.appendChild(title);
+
+              // 達成条件 + 進捗
+              const condition = document.createElement('div');
+              condition.className = 'achievement-condition';
+              const progress = getAchievementProgress(achievement);
+              condition.textContent = `達成条件: ${achievement.conditionText}（進捗: ${progress || "不明"}）`;
+              div.appendChild(condition);
+
+              // 報酬
+              const reward = document.createElement('div');
+              reward.className = 'achievement-reward';
+              reward.textContent = `報酬: ${achievement.reward}`;
+              div.appendChild(reward);
+
+              // 説明（最後に表示）
+              const description = document.createElement('div');
+              description.className = 'achievement-description';
+              description.textContent = `説明: ${achievement.description}`;
+              div.appendChild(description);
+
+            list.appendChild(div);
+          });
+        }
+
+// 実績の進捗を取得する関数
+function getAchievementProgress(achievement) {
+    const stats = {
+        highScore: saveData.highScore,
+        maxLevel: saveData.maxLevel || 1,
+        gamesPlayed: saveData.gamesPlayed || 0,
+        characters: saveData.characters,
+        gachaPulled: saveData.gachaPulled || 0
+    };
+    
+    // 各カテゴリーに応じた進捗表示
+    if (achievement.category === "score") {
+        const target = parseInt(achievement.id.replace('score', ''));
+        return `${Math.min(stats.highScore, target)}/${target}`;
+    } else if (achievement.category === "level") {
+        const target = parseInt(achievement.id.replace('level', ''));
+        return `${Math.min(stats.maxLevel, target)}/${target}`;
+    } else if (achievement.category === "play") {
+        const target = parseInt(achievement.id.replace('games', ''));
+        return `${Math.min(stats.gamesPlayed, target)}/${target}`;
+    } else if (achievement.category === "character") {
+        const target = parseInt(achievement.id.replace('chars', ''));
+        return `${Math.min(Object.keys(stats.characters).length, target)}/${target}`;
+    } else if (achievement.category === "gacha") {
+        const target = parseInt(achievement.id.replace('gacha', ''));
+        return `${Math.min(stats.gachaPulled, target)}/${target}`;
+    }
+    return null;
+}
+let saveData = {
+    highScore: 0,
+    points: 0,
+    characters: {
+        "真野": { level: 1, duplicates: 0 }
+    },
+    selectedCharacter: "真野",
+    // 設定項目を追加
+    settings: {
+        resumeCountdown: true
+    }
+};
+
+// データロード関数
+function loadData() {
+    const data = localStorage.getItem("coffeeSplashSave");
+    if (data) {
+        const loadedData = JSON.parse(data);
+        if (Array.isArray(loadedData.characters)) {
+            const newCharData = {};
+            loadedData.characters.forEach(charName => {
+                newCharData[charName] = { level: 1, duplicates: 0 };
+            });
+            loadedData.characters = newCharData;
+        }
+        if (!loadedData.characters) {
+            loadedData.characters = { "真野": { level: 1, duplicates: 0 } };
+        }
+        // 設定が存在しない場合は初期値を設定
+        if (!loadedData.settings) {
+            loadedData.settings = { resumeCountdown: true, enemyType: "coffee", bgmVolume: 50 };
+        }
+        // 新しい設定項目が追加された場合の対応
+        if (!loadedData.settings) {
+          loadedData.settings = {
+            resumeCountdown: true,
+            enemyType: "coffee",
+            bgmVolume: 50
+          };
+        }
+        // 実績関連のデータを初期化
+        if (!loadedData.unlockedAchievements) {
+            loadedData.unlockedAchievements = [];
+        }
+        if (!loadedData.maxLevel) {
+            loadedData.maxLevel = 1;
+        }
+        if (!loadedData.gamesPlayed) {
+            loadedData.gamesPlayed = 0;
+        }
+        if (!loadedData.gachaPulled) {
+            loadedData.gachaPulled = 0;
+        }
+        saveData = { ...saveData, ...loadedData };
+        if (!saveData.characters[saveData.selectedCharacter]) {
+            saveData.selectedCharacter = Object.keys(saveData.characters)[0] || "真野";
+        }
+    }
+    updateMenuDisplay();
+    updateSettingsDisplay();
+    checkAchievements(); // 実績チェック
+}
+
+// 設定画面の表示更新
+function updateSettingsDisplay() {
+    document.getElementById('resumeCountdownToggle').checked = saveData.settings.resumeCountdown;
+    document.getElementById('enemyTypeSelect').value = saveData.settings.enemyType;
+    document.getElementById('bgmVolumeSlider').value = saveData.settings.bgmVolume;
+    document.getElementById('volumeDisplay').textContent = saveData.settings.bgmVolume + '%';
+    
+    // BGM音量を適用
+    bgm.volume = saveData.settings.bgmVolume / 100;
+}
+
+// チュートリアル表示
+function showTutorial() {
+    showScreen('tutorial');
+}
+
+// 設定変更時の処理
+document.getElementById('resumeCountdownToggle').addEventListener('change', function() {
+    saveData.settings.resumeCountdown = this.checked;
+    saveDataToStorage();
+});
+
+document.getElementById('enemyTypeSelect').addEventListener('change', function() {
+    saveData.settings.enemyType = this.value; // ✅ 正しいキー名
+    saveDataToStorage();
+});
+
+document.getElementById('bgmVolumeSlider').addEventListener('input', function() {
+    saveData.settings.bgmVolume = parseInt(this.value);
+    document.getElementById('volumeDisplay').textContent = this.value + '%';
+    bgm.volume = this.value / 100;
+    saveDataToStorage();
+});
+
+// データ保存
+function saveDataToStorage() {
+    localStorage.setItem("coffeeSplashSave", JSON.stringify(saveData));
+}
+
+// 表示更新
+function updateMenuDisplay() {
+    document.getElementById('highScoreDisplay').textContent = "最高スコア: " + saveData.highScore;
+    document.getElementById('pointDisplay').textContent = "ポイント: " + saveData.points;
+}
+
+// ===== 画面切り替え =====
+function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    if (name === 'menu') {
+        document.getElementById('menuScreen').classList.add('active');
+        updateMenuDisplay();
+        bgm.pause();
+    }
+    if (name === 'party') {
+        document.getElementById('partyScreen').classList.add('active');
+        renderCharacters();
+        bgm.pause();
+    }
+    if (name === 'gacha') {
+        document.getElementById('gachaScreen').classList.add('active');
+        document.getElementById('gachaResult').textContent = "";
+        bgm.pause();
+    }
+    if (name === 'settings') {
+        document.getElementById('settingsScreen').classList.add('active');
+        updateSettingsDisplay();
+        bgm.pause();
+    }
+    if (name === 'achievements') {
+        document.getElementById('achievementsScreen').classList.add('active');
+        currentAchievementTab = 'main'; // デフォルトで本編タブを選択
+        switchAchievementTab('main');
+        bgm.pause();
+    }
+    if (name === 'tutorial') {
+        document.getElementById('tutorialScreen').classList.add('active');
+        bgm.pause();
+    }
+    if (name === 'game') {
+        document.getElementById('gameScreen').classList.add('active');
+    }
+    document.getElementById('pauseMenu').classList.remove('active');
+    document.getElementById('gameOverMenu').classList.remove('active');
+}
+
+// ===== プレイヤーキャラクターの描画ヘルパー =====
+function drawCharacter(x, y, colorSet) {
+    const size = 8;
+    const drawBlock = (i, j, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x + i * size, y + j * size, size, size);
+    };
+
+    const [main, secondary, skin, shadow] = colorSet;
+
+    // 頭（帽子＋顔）
+    drawBlock(1, 0, main);
+    drawBlock(2, 0, main);
+    drawBlock(0, 1, main);
+    drawBlock(1, 1, skin);
+    drawBlock(2, 1, skin);
+    drawBlock(3, 1, main);
+
+    // 体
+    drawBlock(1, 2, secondary);
+    drawBlock(2, 2, secondary);
+    drawBlock(1, 3, secondary);
+    drawBlock(2, 3, secondary);
+
+    // 足
+    drawBlock(1, 4, shadow);
+    drawBlock(2, 4, shadow);
+}
+
+// 各キャラクターの色定義
+const characterColors = {
+    "太樹": ["#f2d64b", "#d4b830", "#ffe6b3", "#555"],
+    "桂煌": ["#6ab04c", "#4a8335", "#fff0c0", "#444"],
+    "中嶋": ["#e24c4b", "#c02f2f", "#ffc0c0", "#333"],
+    "真野": ["#4bc9e2", "#36a3b5", "#e0ffff", "#222"],
+};
+
+// ===== 敵関連 =====
+const enemies = [];
+
+function spawnEnemy() {
+    const x = Math.random() * (canvas.width - player.w);
+    enemies.push({ x, y: -40, w: 32, h: 40, speed: enemySpeed + Math.random() * 2 });
+}
+
+        function drawcaffee(e) {
+          const enemyType = saveData.settings.enemyType;
+
+          if (enemyType === "coffee") {
+            // コーヒー：汗＆唾と同じ形状＋茶色
+            ctx.beginPath();
+            ctx.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w * 0.4, e.h * 0.5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(139,69,19,0.8)"; // ダークブラウン
+            ctx.fill();
+          } else if (enemyType === "juice") {
+            // ラーメンの塩スープ風
+            ctx.beginPath();
+            ctx.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w * 0.4, e.h * 0.5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255,248,220,0.8)"; // 薄いベージュ
+            ctx.fill();
+          } else {
+            // 汗＆唾（デフォルト）
+            ctx.beginPath();
+            ctx.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w * 0.4, e.h * 0.5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(0,191,255,0.8)";
+            ctx.fill();
+          }
+        }
+
+// ===== ゲーム開始・リセット処理 =====
+function applyCharacterStats() {
+    const selectedCharName = saveData.selectedCharacter;
+    player.characterData = saveData.characters[selectedCharName] || saveData.characters["真野"];
+    player.speed = 5 + (player.characterData.level - 1) * 0.5;
+    // ライフはキャラクターのレベル分だけ持つ
+    player.life = player.characterData.level;
+    player.maxLife = player.characterData.level; // 最大ライフも記録
+}
+
+function resetGame() {
+    player.x = canvas.width / 2 - player.w / 2;
+    player.y = canvas.height - player.h - 50;
+    enemies.length = 0;
+    score = 0;
+    level = 1;
+    spawnRate = 0.05;
+    enemySpeed = 3;
+    gameOver = false;
+    // ライフはapplyCharacterStatsで設定されるため、ここでは初期化しない
+    bgScroll = 0;
+    gameStarted = false;
+    isPaused = false;
+    isCountingDown = false;
+    countdownValue = 3;
+    document.getElementById('pauseMenu').classList.remove('active');
+    document.getElementById('gameOverMenu').classList.remove('active');
+}
+
+function startGame() {
+    showScreen('game');
+    resetGame();
+    applyCharacterStats();
+    bgm.currentTime = 0;
+    bgm.play();
+    startCountdown();
+    
+    // プレイ回数を増やす
+    saveData.gamesPlayed++;
+    saveDataToStorage();
+}
+
+// カウントダウン処理
+function startCountdown() {
+    isCountingDown = true;
+    countdownValue = 3;
+    clearInterval(countdownInterval);
+    countdownInterval = setInterval(() => {
+        countdownValue--;
+        if (countdownValue < 0) {
+            clearInterval(countdownInterval);
+            isCountingDown = false;
+            gameStarted = true;
+        }
+    }, 1000);
+}
+
+// ポーズ機能
+function togglePause() {
+    if (gameOver) return; // ゲームオーバー時は一時停止不可
+    
+    isPaused = !isPaused;
+    if (isPaused) {
+        bgm.pause();
+        document.getElementById('pauseMenu').classList.add('active');
+    } else {
+        bgm.play();
+        document.getElementById('pauseMenu').classList.remove('active');
+    }
+}
+
+function resumeGame() {
+    if (saveData.settings.resumeCountdown) {
+        // カウントダウン付きで再開
+        document.getElementById('pauseMenu').classList.remove('active');
+        startCountdown();
+        isPaused = false;
+        gameStarted = false; // カウントダウン中は一時的にfalse
+        bgm.play();
+    } else {
+        // すぐに再開
+        togglePause();
+    }
+}
+
+function endGameAndGoHome() {
+    gameOver = true;
+    if (score > saveData.highScore) {
+        saveData.highScore = score;
+    }
+    // 最大レベル更新
+    if (level > saveData.maxLevel) {
+        saveData.maxLevel = level;
+    }
+    saveData.points += score;
+    saveDataToStorage();
+    checkAchievements(); // 実績チェック
+    bgm.pause();
+    showScreen('menu');
+}
+
+// ゲームオーバー時の処理
+function showGameOver() {
+    gameOver = true;
+    bgm.pause();
+    gameOverSound.play();
+    
+    if (score > saveData.highScore) {
+        saveData.highScore = score;
+    }
+    saveData.points += score;
+    saveDataToStorage();
+    
+    // ゲームオーバーメニューの内容を更新
+    document.getElementById('gameOverScore').textContent = `スコア: ${score}`;
+    if (score > saveData.highScore - score) { // 新記録の場合
+        document.getElementById('newRecordMessage').textContent = "新記録！";
+    } else {
+        document.getElementById('newRecordMessage').textContent = "";
+    }
+    
+    document.getElementById('gameOverMenu').classList.add('active');
+}
+
+// ゲームオーバーメニューの処理
+function restartGame() {
+    document.getElementById('gameOverMenu').classList.remove('active');
+    startGame();
+}
+
+function goToMenu() {
+    document.getElementById('gameOverMenu').classList.remove('active');
+    showScreen('menu');
+}
+
+// ===== 更新処理 =====
+function update() {
+    if (gameOver || !gameStarted || isPaused || isCountingDown) return;
+
+    // 左右移動
+    if (keys["ArrowLeft"] && player.x > 0) {
+        player.x -= player.speed;
+    }
+    if (keys["ArrowRight"] && player.x < canvas.width - player.w) {
+        player.x += player.speed;
+    }
+    if (touchX !== null) {
+        const dx = touchX - (player.x + player.w / 2);
+        player.x += dx * 0.1;
+    }
+    if (player.x < 0) player.x = 0;
+    if (player.x > canvas.width - player.w) player.x = canvas.width - player.w;
+
+    // 上下移動
+    if (player.characterData && player.characterData.level >= 5) {
+        if (keys["ArrowUp"] && player.y > 0) {
+            player.y -= player.speed;
+        }
+        if (keys["ArrowDown"] && player.y < canvas.height - player.h) {
+            player.y += player.speed;
+        }
+    }
+
+    enemies.forEach(e => e.y += e.speed);
+
+    // 敵との衝突判定
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (player.x < e.x + e.w &&
+            player.x + player.w > e.x &&
+            player.y < e.y + e.h &&
+            player.y + player.h > e.y) {
+            enemies.splice(i, 1);
+            player.life--;
+
+            if (player.life <= 0) {
+                showGameOver(); // 修正：ゲームオーバーメニューを表示
+                return;
+            }
+        }
+    }
+
+    // 画面外に出た敵の処理
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        if (enemies[i].y > canvas.height) {
+            enemies.splice(i, 1);
+            score += 10;
+            scoreSound.play();
+        }
+    }
+
+    // レベルアップ処理
+    let newLevel = Math.floor(score / 100) + 1;
+    if (newLevel > level) {
+        level = newLevel;
+        spawnRate += 0.02;
+        enemySpeed += 0.5;
+        levelUpSound.play();
+    }
+}
+
+// ===== 描画処理 =====
+    function draw() {
+      bgScroll = (bgScroll + 2) % canvas.height;
+      drawBackground();
+
+        function drawBackground() {
+          const enemyType = saveData.settings.enemyType;
+
+          if (enemyType === "coffee") {
+            ctx.fillStyle = "#4B3621"; // ダークブラウン
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#7B5E3B"; // ライトブラウンの模様
+            for (let i = 0; i < 20; i++) {
+              ctx.fillRect(Math.random() * canvas.width, (bgScroll + i * 30) % canvas.height, 2, 20);
+            }
+
+          } else if (enemyType === "juice") {
+            ctx.fillStyle = "#d8c0f0"; // ラベンダー系紫（中嶋が見やすい）
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#c0a0e0"; // 模様（少し濃い紫）
+            for (let i = 0; i < 20; i++) {
+              ctx.fillRect(Math.random() * canvas.width, (bgScroll + i * 30) % canvas.height, 2, 20);
+            }
+
+          } else {
+            ctx.fillStyle = "#87cefa"; // 通常水色
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#add8e6";
+            for (let i = 0; i < 20; i++) {
+              ctx.fillRect(Math.random() * canvas.width, (bgScroll + i * 30) % canvas.height, 2, 20);
+            }
+          }
+        }
+
+    // プレイヤーキャラクターの描画
+    const selected = saveData.selectedCharacter;
+    const colors = characterColors[selected] || characterColors["真野"];
+    drawCharacter(player.x, player.y, colors);
+
+    // 敵の描画
+    enemies.forEach(drawcaffee);
+
+    // ハートでライフを表示（画面上部中央）
+    ctx.fillStyle = "red";
+    ctx.font = "30px sans-serif";
+    const heartDisplay = "❤".repeat(player.life) + "♡".repeat(player.maxLife - player.life);
+    const heartWidth = ctx.measureText(heartDisplay).width;
+    ctx.fillText(heartDisplay, canvas.width / 2 - heartWidth / 2, 35);
+    
+    // その他のUI表示
+    ctx.fillStyle = "white";
+    ctx.font = "20px sans-serif";
+    ctx.fillText("Score: " + score, 10, 30);
+    ctx.fillText("Level: " + level, canvas.width - ctx.measureText("Level: " + level).width - 10, 30);
+    ctx.fillText("High: " + saveData.highScore, 10, 60);
+
+    // レベルアップ表示
+    if (score % 100 < 20 && score !== 0 && !gameOver && gameStarted) {
+        ctx.fillStyle = "yellow";
+        ctx.font = "30px sans-serif";
+        const levelUpText = "LEVEL UP!";
+        ctx.fillText(levelUpText, canvas.width / 2 - ctx.measureText(levelUpText).width / 2, 200);
+    }
+
+    // カウントダウン中の表示
+    if (isCountingDown) {
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "white";
+        ctx.font = "80px sans-serif";
+        const text = countdownValue === 0 ? "Go!!" : countdownValue.toString();
+        ctx.fillText(text, canvas.width / 2 - ctx.measureText(text).width / 2, canvas.height / 2 + 20);
+    }
+}
+
+// ===== メインループ =====
+setInterval(() => {
+    if (Math.random() < spawnRate && gameStarted && !isPaused && !isCountingDown) {
+        spawnEnemy();
+    }
+    update();
+    draw();
+}, 1000 / 60);
+
+// ===== イベントリスナー =====
+document.addEventListener('keydown', e => {
+    keys[e.key] = true;
+    // Pキーで一時停止
+    if (e.key === 'p' || e.key === 'P') {
+        if (gameStarted && !gameOver && !isCountingDown) {
+            togglePause();
+        }
+    }
+});
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    touchX = e.touches[0].clientX - rect.left;
+});
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    touchX = e.touches[0].clientX - rect.left;
+});
+canvas.addEventListener('touchend', () => {
+    touchX = null;
+});
+
+// ===== 編成表示 =====
+function renderCharacters() {
+    const list = document.getElementById('characterList');
+    list.innerHTML = '';
+    Object.keys(saveData.characters).forEach(charName => {
+        const charData = saveData.characters[charName];
+        const btn = document.createElement('button');
+        let buttonText = charName;
+        if (charData.level > 1) {
+            buttonText += ` (Lv.${charData.level})`;
+        }
+        if (charName === saveData.selectedCharacter) {
+            buttonText += '（使用中）';
+        }
+        btn.textContent = buttonText;
+        btn.onclick = () => {
+            saveData.selectedCharacter = charName;
+            saveDataToStorage();
+            renderCharacters();
+        };
+        list.appendChild(btn);
+    });
+}
+
+// ===== ガチャ機能 =====
+function drawGacha() {
+    if (saveData.points < 100) {
+        document.getElementById('gachaResult').textContent = "ポイントが足りません！";
+        return;
+    }
+    saveData.points -= 100;
+    saveData.gachaPulled++; // ガチャ回数を増やす
+    
+    const chars = Object.keys(characterColors);
+    const newCharName = chars[Math.floor(Math.random() * chars.length)];
+    let resultText = "";
+
+    if (saveData.characters[newCharName]) {
+        const charData = saveData.characters[newCharName];
+        if (charData.level < 10) {
+            charData.duplicates++;
+            resultText = `「${newCharName}」が出た！レベルアップに必要な数が ${charData.duplicates}/10になった！`;
+            if (charData.duplicates >= 10) {
+                charData.level++;
+                charData.duplicates = 0;
+                resultText = `「${newCharName}」がレベル${charData.level}にレベルアップ！おめでとう！`;
+                levelUpSound.play();
+            }
+        } else {
+            resultText = `「${newCharName}」が出たけど既に最大レベルだよ！`;
+        }
+    } else {
+        saveData.characters[newCharName] = { level: 1, duplicates: 0 };
+        resultText = `新キャラ「${newCharName}」をゲット！`;
+    }
+
+    document.getElementById('gachaResult').textContent = resultText;
+    saveDataToStorage();
+    updateMenuDisplay();
+    checkAchievements(); // 実績チェック
+}
+
+// ===== データリセット =====
+        function resetData() {
+          if (confirm("本当に全てのデータをリセットしますか?この操作は元に戻せません。")) {
+            localStorage.removeItem("coffeeSplashSave");
+            location.reload(); // ← これで loadData() が再実行される
+          }
+        }
+
+// ===== 初期化 =====
+loadData();
+        document.getElementById("startButton").addEventListener("click", () => {
+          bgm.currentTime = 0;
+          bgm.play(); // ← ここで再生！
+        });
+
+    </script>
+
+</body></html>
